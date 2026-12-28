@@ -1,64 +1,49 @@
 # VIZIUM CRM de chats
 
-Todos los chats de un negocio en un solo embudo, con una IA que responde al instante usando la información del propio negocio.
+Every chat of a small business in one sales funnel, with an AI that answers in seconds using only that business's own information.
 
-**El problema:** los clientes escriben por WhatsApp, Instagram, Messenger o Telegram, nadie contesta a tiempo y la venta se pierde.
-**La solución:** cada mensaje entra a un solo panel, la IA contesta, llena la ficha y mueve al cliente de etapa. Cuando no sabe algo, avisa a una persona.
+[Versión en español](README.es.md)
 
-> Proyecto en crecimiento de VIZIUM Software. El negocio y los clientes que aparecen son de ejemplo.
+![Customer funnel with sample data](docs/panel.webp)
 
-## Cómo está armado
+## The problem
 
-| Parte | Dónde | Qué hace |
+Customers write on WhatsApp, Instagram, Messenger or Telegram, nobody answers in time, and the sale is lost. Here each message goes to a single panel: the AI replies, fills in the customer's record and moves them to the next stage. When it doesn't know something, it calls a person.
+
+> A growing project by VIZIUM Software. The business and customers shown are fictional.
+
+## Status
+
+- **Working today:** the panel, the n8n workflow and the AI replies, tested with simulated customers.
+- **Built, not yet tested with real accounts:** the Telegram, WhatsApp, Instagram and Messenger nodes, which wait for each client's credentials, and the move to Supabase.
+
+## How it is built
+
+| Part | Where | What it does |
 | --- | --- | --- |
-| Panel web | Netlify, `public/` | HTML, CSS y JavaScript sin frameworks |
-| API privada | Netlify Functions, `netlify/functions/` | Sesión, reglas del embudo y puerta para n8n |
-| Automatización | n8n, `n8n/vizium-crm-chats.json` | Un solo flujo: recibe, consulta a la IA, responde y registra |
-| Datos | Netlify Blobs en pruebas; Supabase con un cliente real | Documentos JSON con control de versiones |
+| Web panel | Netlify, `public/` | HTML, CSS and JavaScript with no framework |
+| Private API | Netlify Functions, `netlify/functions/` | Login, funnel rules and the entry point for n8n |
+| Automation | n8n, `n8n/vizium-crm-chats.json` | One workflow: receive, ask the AI, reply and record |
+| Data | Netlify Blobs for testing; Supabase for a real client | JSON documents with version checks, so two edits never overwrite each other |
 
-```
-Cliente ──> Telegram / WhatsApp / Instagram / Messenger
-                         │
-                        n8n ──> IA (Claude Haiku)
-                         │
-        API del CRM <────┘────> respuesta al cliente
-             │
-        Panel del asesor
-```
+## Rules that protect the business
 
-## Reglas que cuidan al negocio
+- The AI only uses the information loaded by the business. If something is missing, a person takes over.
+- The AI can move a customer forward, but it never marks a sale as closed. A person confirms the payment.
+- Daily limits on AI replies (40 per chat, 300 in total) prevent surprise costs.
+- A message delivered twice by the channel is answered once.
+- Passwords are stored as `scrypt` hashes, sessions are signed `HttpOnly` cookies, and the repository holds no keys.
 
-- La IA solo usa la información cargada en **Negocio**. Si falta el dato, pasa el chat a una persona.
-- La IA avanza etapas, pero nunca marca una venta como cerrada: el pago lo confirma alguien.
-- Hay un tope diario de respuestas de IA (40 por chat y 300 en total) para evitar gastos sorpresa.
-- Un mensaje repetido por el canal no se responde dos veces.
+## Run it
 
-## Probarlo en tu computadora
-
-Necesitas Node 22 o superior.
+You need Node 22 or newer.
 
 ```bash
 npm install
-cp .env.example .env     # completa el correo; el hash se crea con: npm run clave
+cp .env.example .env     # set the email; create the password hash with: npm run clave
 SIMULAR_N8N=1 npm run dev
 ```
 
-Abre http://localhost:8888. Con `SIMULAR_N8N=1` un simulador contesta en lugar de n8n. En Windows (PowerShell): `$env:SIMULAR_N8N=1; npm run dev`.
+Open http://localhost:8888. With `SIMULAR_N8N=1` a small simulator answers in place of n8n.
 
-`npm test` revisa el acceso, los permisos, los duplicados, los topes de IA y los dos almacenes de datos.
-
-## Entregarlo a un cliente
-
-1. **Base de datos.** Crea un proyecto en Supabase, ejecuta `supabase/esquema.sql` y agrega `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` en Netlify.
-2. **Netlify.** Crea el sitio desde este repositorio y agrega las variables de `.env.example`.
-3. **n8n.** Importa `n8n/vizium-crm-chats.json`. Crea la tabla `vizium_config` con las columnas `clave` y `valor`, y dos filas: `crm_url` (la dirección del panel) y `crm_token` (igual a `CRM_TOKEN`).
-4. **Canales.** Agrega las credenciales del cliente en los nodos de cada canal, actívalos y publica el flujo.
-5. **Contenido.** Entra al panel, abre **Negocio** y pega la información desde una hoja de cálculo.
-6. **Limpieza.** En **Conexiones**, borra los clientes de prueba.
-
-## Seguridad
-
-- No hay claves en el repositorio: viven en Netlify y en n8n.
-- La contraseña se guarda como hash `scrypt` y la sesión es una cookie firmada `HttpOnly`. Al cambiar la contraseña se cierran las demás sesiones.
-- n8n y la API se reconocen con un token compartido.
-- Antes de usarlo con datos reales, revisa las obligaciones de la Ley 29733 de protección de datos personales.
+`npm test` covers login, permissions, duplicates, AI limits and both data stores. Steps to deliver it to a client are in the [Spanish README](README.es.md#entregarlo-a-un-cliente).
