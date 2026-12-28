@@ -67,7 +67,7 @@ El cliente solo pone sus datos. Todo lo demás ya está armado.
    [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/DeysonLH/vizium-crm-chats)
 
 2. **n8n.** Importa los tres archivos de `n8n/`. Abre **VIZIUM | Instalador**, ejecútalo y escribe la dirección del panel y el mismo texto secreto. Crea las tablas y avisa si quedó conectado.
-3. **Credenciales.** Pon la de Anthropic en **Claude Haiku** y en **IA lee la captura**, y la de cada canal que use el cliente (activa sus nodos). En **Módulo de pagos** elige **VIZIUM | Pagos Yape**. Publica los dos flujos.
+3. **Credenciales.** Pon la de Anthropic en **Claude Haiku** y en **IA lee la captura**, y la de cada canal que use el cliente (activa sus nodos). En el panel, **Conexiones**, el botón **Conectar** de cada canal muestra los pasos. En **Módulo de pagos** elige **VIZIUM | Pagos Yape**. Publica los dos flujos.
 4. **Contenido.** En **Negocio**, pega la información desde una hoja de cálculo. En **Conexiones**, enciende los pagos si los contrató y borra los clientes de prueba.
 
 Con un cliente real, usa Supabase: ejecuta `supabase/esquema.sql` y agrega `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` en Netlify.

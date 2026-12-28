@@ -133,6 +133,9 @@ header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-conte
 .msg.foto p{padding:5px}.msg.foto img{display:block;width:190px;max-width:100%;border-radius:3px 15px 15px 15px}
 .adj{flex:none;width:46px;height:46px;border-radius:50%;background:var(--gris);display:grid;place-items:center}
 .pasosc{margin:14px 0;padding:0;list-style:none;counter-reset:p;display:grid;gap:14px}.pasosc li{counter-increment:p;position:relative;padding-left:42px;min-height:30px}.pasosc li::before{content:counter(p);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--negro);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600}.pasosc b,.pasosc span{display:block}.pasosc b{font-weight:600}.pasosc span,.pasosc a{font-size:14px;color:var(--suave)}
+.pasosc code{background:#fff;border-radius:6px;padding:1px 6px;font-size:13px;color:var(--negro)}.pasosc span span{display:inline}
+.pasosc .acciones{align-items:center}.consejo{background:var(--gris);border-radius:14px;padding:11px 14px;margin:12px 0;font-size:14px}
+.elige.dos-op{grid-template-columns:1fr 1fr;margin-top:14px}.elige.dos-op button{min-height:46px;font-size:15px;font-weight:500}
 .espera{background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 12px}.espera.listo{background:var(--negro);color:#fff}
 
 /* Negocio y conexiones */

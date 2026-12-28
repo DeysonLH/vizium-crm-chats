@@ -359,7 +359,7 @@ function vistaConexion() {
   const R = montar('conexion', () => ({ raiz: h('div', { class: 'dos' }) }));
   const n = E.conexion, can = n.canales || {};
   const p = E.pagos, linea = (ini, t, d, ok, si, no) => h('div', { class: 'con' }, h('span', { class: 'cara' }, ini), h('div', {}, h('b', {}, t), h('p', {}, d)), h('span', { class: ok ? 'si' : 'no' }, ok ? si : no));
-  const FALTA = { telegram: 'Crea el bot en @BotFather y pega su token en n8n.', whatsapp: 'La cuenta de WhatsApp Business del cliente.', instagram: 'La cuenta profesional del cliente, enlazada a su página.', messenger: 'La página de Facebook del cliente.' };
+  const FALTA = { telegram: 'Un bot gratis. Es el más rápido para empezar.', whatsapp: 'Necesita un número libre y una app de Meta.', instagram: 'Necesita cuenta profesional y página de Facebook.', messenger: 'Necesita la página de Facebook del negocio.' };
   R.raiz.replaceChildren(
     h('div', { class: 'tarj pagos' },
       h('div', { class: 'pcab' }, h('div', {}, h('h2', {}, 'Pagos con Yape'), h('p', {}, 'El cliente manda su captura y el CRM revisa si el dinero llegó de verdad.')),
@@ -370,7 +370,11 @@ function vistaConexion() {
         h('h2', { style: 'margin-top:24px' }, 'Pruébalo ahora'), h('p', {}, 'Sin celular y sin dinero real. Se abre el chat y ves la respuesta.'),
         h('div', { class: 'casos' }, ...[['real', 'Pago real', 'El dinero llegó. Pasa a Cerrado.'], ['falso', 'Captura falsa', 'El dinero nunca llegó. Tarda 40 segundos.'], ['repetido', 'Captura repetida', 'Otro cliente usa el mismo pago.']].map(([k, t, d]) => h('button', { type: 'button', onclick: e => probarPago(k, e.currentTarget) }, h('b', {}, t), h('span', {}, d)))),
       ] : ''),
-    h('div', { class: 'tarj' }, h('h2', {}, 'Canales'), ['telegram', 'whatsapp', 'instagram', 'messenger'].map(k => linea(CANAL[k][0], CANAL[k][1], can[k] ? `Último mensaje ${hace(can[k])}.` : FALTA[k], can[k], 'Conectado', 'Por conectar'))),
+    h('div', { class: 'tarj' }, h('h2', {}, 'Canales'), ['telegram', 'whatsapp', 'instagram', 'messenger'].map(k => {
+      const f = linea(CANAL[k][0], CANAL[k][1], can[k] ? `Conectado. Último mensaje ${hace(can[k])}.` : FALTA[k]);
+      f.lastChild.replaceWith(h('button', { type: 'button', class: 'mini', 'aria-label': `${can[k] ? 'Ver pasos de' : 'Conectar'} ${CANAL[k][1]}`, onclick: () => dialogoCanal(k) }, can[k] ? 'Ver pasos' : 'Conectar'));
+      return f;
+    })),
     h('div', { class: 'tarj' }, h('h2', {}, 'Sistema'),
       linea('n8', 'n8n', n.n8n ? `Respondió ${hace(n.n8n)}.` : n.n8nConfigurado ? 'Aún no se prueba.' : 'Falta N8N_WEBHOOK_URL.', n.n8n, 'Responde', 'Sin probar'),
       linea('BD', 'Base de datos', n.base, true, 'Activa'),
@@ -397,26 +401,102 @@ async function probarPago(caso, b) {
   } catch (e) { avisar(e.message); }
   b.disabled = false;
 }
-function dialogoCelular() {
-  const url = location.origin + '/api/aviso', cuerpo = `{"llave": "${E.pagos.llave}", "titulo": "[not_title]", "texto": "[notification]"}`, desde = E.pagos.senal || 0;
-  const copia = (t, v) => h('button', { type: 'button', class: 'mini', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(v); b.textContent = 'Copiado'; } catch { b.textContent = 'No se pudo copiar'; } setTimeout(() => (b.textContent = t), 1600); } }, t);
-  const est = h('p', { class: 'espera', role: 'status' }, desde ? `Ya está conectado. Última señal ${hace(desde)}.` : 'Esperando la señal de tu celular…');
-  const paso = (...x) => h('li', {}, ...x);
-  $('dialogo').replaceChildren(h('div', {}, h('h2', {}, 'Conecta tu celular'), h('p', { style: 'color:var(--suave)' }, 'Se hace una vez, en el Android donde recibes tus Yapes. Abre esta página ahí para copiar y pegar.'),
-    h('ol', { class: 'pasosc' },
-      paso(h('b', {}, 'Instala MacroDroid'), h('a', { href: 'https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid', target: '_blank', rel: 'noopener' }, 'Abrir en Play Store')),
-      paso(h('b', {}, 'Crea una macro y elige el disparador'), h('span', {}, 'Notificación, Notificación recibida, y marca solo Yape.')),
-      paso(h('b', {}, 'Agrega la acción Solicitud HTTP, tipo POST'), h('span', {}, 'Pega la dirección. En el cuerpo elige application/json y pega el texto.'), h('div', { class: 'acciones', style: 'margin-top:8px' }, copia('Copiar dirección', url), copia('Copiar texto', cuerpo))),
-      paso(h('b', {}, 'Guarda y toca «Probar acciones»'), h('span', {}, 'Está en el menú de la macro. Aquí debe salir «Conectado».'))),
-    est,
-    h('p', { style: 'color:var(--suave);font-size:14px' }, 'El texto lleva una llave privada: no lo compartas. ', h('button', { type: 'button', style: 'text-decoration:underline', onclick: () => { $('dialogo').close(); confirmar('¿Cambiar la llave?', 'El celular conectado dejará de avisar hasta que pegues el texto nuevo.', 'Cambiar', () => hacer('pagos', { llave: 'nueva' }).then(() => traer(true)).then(() => avisar('Llave cambiada'))); } }, 'Cambiar llave')),
-    h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'pastilla sola', onclick: () => $('dialogo').close() }, 'Listo'))));
-  $('dialogo').showModal();
+/* ---------- Guías para conectar ---------- */
+const copia = (t, v) => h('button', { type: 'button', class: 'mini', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(v); b.textContent = 'Copiado'; } catch { b.textContent = 'No se pudo copiar'; } setTimeout(() => (b.textContent = t), 1600); } }, t);
+const enlace = (t, href) => h('a', { href, target: '_blank', rel: 'noopener' }, t);
+const paso = (t, d, ...x) => h('li', {}, h('b', {}, t), d && h('span', {}, d), x.length ? h('div', { class: 'acciones', style: 'margin-top:8px' }, ...x) : '');
+const pasos = l => h('ol', { class: 'pasosc' }, ...l);
+const nota = t => h('p', { class: 'consejo' }, t);
+const cerrarGuia = () => h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'pastilla sola', onclick: () => $('dialogo').close() }, 'Listo'));
+// Mientras la guía está abierta, mira si ya llegó la primera señal.
+function vigilar(est, leer, texto) {
+  const desde = leer() || 0;
   const r = setInterval(() => {
-    if (!$('dialogo').open || !E) return clearInterval(r);
+    if (!$('dialogo').open || !est.isConnected || !E) return clearInterval(r);
     ultimaAccion = Date.now();
-    traer().then(() => { if ((E.pagos.senal || 0) > desde) { est.textContent = 'Conectado. Tu celular ya avisa al CRM.'; est.classList.add('listo'); clearInterval(r); } }).catch(() => {});
+    traer().then(() => { if ((leer() || 0) > desde) { est.textContent = texto; est.classList.add('listo'); clearInterval(r); } }).catch(() => {});
   }, 2500);
+}
+function dialogoCelular() {
+  const url = location.origin + '/api/aviso', llave = E.pagos.llave, senal = E.pagos.senal || 0;
+  let tipo = /iPhone|iPad/.test(navigator.userAgent) ? 'iphone' : 'android';
+  const est = h('p', { class: 'espera', role: 'status' }, senal ? `Ya está conectado. Última señal ${hace(senal)}.` : 'Esperando la señal de tu celular…');
+  const GUIA = {
+    android: () => [pasos([
+      paso('Instala MacroDroid', '', enlace('Abrir en Play Store', 'https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid')),
+      paso('Crea una macro y elige el disparador', 'Notificación, Notificación recibida, y marca solo Yape.'),
+      paso('Agrega la acción Solicitud HTTP, tipo POST', 'Pega la dirección. En el cuerpo elige application/json y pega el texto.', copia('Copiar dirección', url), copia('Copiar texto', `{"llave": "${llave}", "titulo": "[not_title]", "texto": "[notification]"}`)),
+      paso('Guarda y toca «Probar acciones»', 'Está en el menú de la macro. Aquí debe salir «Conectado».'),
+    ]), nota('Quita a MacroDroid del ahorro de batería para que no se duerma.')],
+    iphone: () => [nota('Necesita iOS 27 y un iPhone 11, SE de 2.ª generación o más nuevo. Usa Atajos, que ya viene en el iPhone.'), pasos([
+      paso('Crea la automatización', 'En Atajos, crea una automatización nueva. Elige el disparador que se activa al recibir una notificación y marca Yape.'),
+      paso('Que corra sola', 'Apaga la opción de preguntar antes de ejecutar.'),
+      paso('Agrega la acción «Obtener contenido de URL»', 'Pega la dirección. En Método elige POST y en Cuerpo elige JSON.', copia('Copiar dirección', url)),
+      paso('Agrega tres campos de texto al JSON', h('span', {}, h('code', {}, 'llave'), ': pega tu llave. ', h('code', {}, 'titulo'), ': elige la variable Notificación, Título. ', h('code', {}, 'texto'), ': elige la variable Notificación, Cuerpo.'), copia('Copiar llave', llave)),
+      paso('Revisa los ajustes de Yape', 'Las notificaciones deben mostrar la vista previa, y Yape no debe tener activado «Requerir Face ID» de iOS. Si no, el aviso llega vacío o no llega.'),
+      paso('Toca el botón de reproducir', 'Aquí debe salir «Conectado». Después haz un Yape de S/ 1 para confirmar que también lee el pago.'),
+    ])],
+  };
+  const cuerpo = h('div', {}), elige = h('div', { class: 'elige dos-op' });
+  const dib = () => {
+    elige.replaceChildren(...[['android', 'Android'], ['iphone', 'iPhone']].map(([k, n]) => h('button', { type: 'button', 'aria-pressed': k === tipo, onclick: () => { tipo = k; dib(); } }, n)));
+    cuerpo.replaceChildren(...GUIA[tipo]());
+  };
+  dib();
+  $('dialogo').replaceChildren(h('div', {}, h('h2', {}, 'Conecta tu celular'), h('p', { style: 'color:var(--suave)' }, 'Se hace una vez, en el celular donde recibes tus Yapes. Abre esta página ahí para copiar y pegar.'),
+    elige, cuerpo, est,
+    h('p', { style: 'color:var(--suave);font-size:14px' }, 'La llave es privada: no la compartas. ', h('button', { type: 'button', style: 'text-decoration:underline', onclick: () => { $('dialogo').close(); confirmar('¿Cambiar la llave?', 'El celular conectado dejará de avisar hasta que pegues la llave nueva.', 'Cambiar', () => hacer('pagos', { llave: 'nueva' }).then(() => traer(true)).then(() => avisar('Llave cambiada'))); } }, 'Cambiar llave')),
+    cerrarGuia()));
+  $('dialogo').showModal();
+  vigilar(est, () => E.pagos.senal, 'Conectado. Tu celular ya avisa al CRM.');
+}
+const META = 'https://developers.facebook.com/apps/', EXPLORADOR = 'https://developers.facebook.com/tools/explorer/';
+const REVISION = p => `Mientras Meta no apruebe ${p}, solo responde a personas con un rol en la app. Pide la revisión de la app y la verificación del negocio desde el primer día: demoran.`;
+const appMeta = n => paso('Abre la app de Meta del cliente', `Una app tipo Negocios por cliente, creada desde su cuenta. Si ya hiciste una para otro canal, usa la misma. Agrégale ${n}.`, enlace('Abrir Meta for Developers', META));
+const disparador = n => paso(`En n8n, abre el nodo «${n}»`, 'Pega el ID de la app. Crea la credencial: como token de acceso escribe el ID de la app, una barra | y la clave secreta, todo junto. La clave está en Configuración, Básica.');
+const GUIAS = {
+  telegram: { intro: 'Es gratis y no necesita revisión de nadie.', pasos: () => [
+    paso('Crea el bot', 'Escríbele /newbot a @BotFather, ponle nombre y copia el token que te da.', enlace('Abrir @BotFather', 'https://t.me/BotFather')),
+    paso('Pega el token en n8n', 'Abre el flujo «VIZIUM | CRM de chats», entra al nodo «Llega por Telegram» y crea la credencial. Usa la misma en «Enviar por Telegram».'),
+    paso('Activa los dos nodos y publica', 'Clic derecho en cada nodo, Activate. Luego toca Publish.'),
+    paso('Escríbele «Hola» al bot', 'Aquí debe salir «Conectado».'),
+  ] },
+  whatsapp: { intro: 'Usa un número libre. Si el número ya está en la app de WhatsApp, no lo muevas sin avisar al cliente: puede dejar de funcionar en su celular.', pasos: () => [
+    appMeta('WhatsApp'),
+    paso('Registra el número', 'En WhatsApp, Configuración de la API. Copia el identificador del número y el de la cuenta de WhatsApp Business.'),
+    paso('Crea un token permanente', 'En Configuración del negocio, Usuarios del sistema: crea uno, asígnale la app y la cuenta de WhatsApp, y genera el token con estos permisos. El token de prueba vence en 24 horas.', copia('Copiar permisos', 'whatsapp_business_messaging, whatsapp_business_management'), enlace('Abrir Configuración del negocio', 'https://business.facebook.com/settings/')),
+    paso('En n8n, abre «Llega por WhatsApp»', 'La credencial pide el ID de la app y la clave secreta. Están en Configuración, Básica.'),
+    paso('Abre «Enviar por WhatsApp»', 'La credencial pide el token permanente y el ID de la cuenta. En el nodo pega el identificador del número. Usa la misma credencial en «Pedir enlace a WhatsApp» y «Bajar foto de WhatsApp».'),
+    paso('Activa los cuatro nodos y publica', 'Clic derecho en cada nodo, Activate. Luego toca Publish. La app de Meta debe estar en modo Activo.'),
+    paso('Une la app con la cuenta de WhatsApp', 'n8n no lo hace solo, y sin esto no llega ningún mensaje. En el Explorador elige POST, pega el token permanente, escribe el ID de la cuenta seguido de este texto y envía.', copia('Copiar /subscribed_apps', '/subscribed_apps'), enlace('Abrir Explorador', EXPLORADOR)),
+    paso('Escribe «Hola» al número desde otro celular', 'Aquí debe salir «Conectado».'),
+  ] },
+  instagram: { intro: 'La cuenta debe ser profesional y estar enlazada a la página de Facebook del negocio.', pasos: () => [
+    paso('Da permiso en Instagram', 'En la app: Configuración, Mensajes y respuestas a historias, Controles de mensajes, Herramientas conectadas. Activa «Permitir acceso a los mensajes».'),
+    appMeta('Messenger, Instagram y Webhooks'),
+    paso('Genera el token de la página', 'Hazlo con estos permisos. Tiene que ser de larga duración, si no vence en una hora.', copia('Copiar permisos', 'instagram_basic, instagram_manage_messages, pages_manage_metadata, pages_show_list, pages_messaging'), enlace('Abrir Explorador', EXPLORADOR)),
+    disparador('Llega por Instagram'),
+    paso('Abre «Enviar por Instagram o Messenger»', 'En la credencial pega el token de la página. Es el mismo para Instagram y Messenger.'),
+    paso('Activa los dos nodos y publica', 'Clic derecho en cada nodo, Activate. Luego toca Publish.'),
+    paso('Suscribe la página a los mensajes', 'En la app de Meta, abre la configuración de Messenger, busca la página y suscríbela al campo messages.'),
+    paso('Escribe «Hola» desde otra cuenta', 'Usa una cuenta con rol en la app. Aquí debe salir «Conectado».'),
+  ], fin: REVISION('instagram_manage_messages') },
+  messenger: { intro: 'El cliente debe ser administrador de la página de Facebook.', pasos: () => [
+    appMeta('Messenger y Webhooks'),
+    paso('Genera el token de la página', 'En la configuración de Messenger, conecta la página y genera su token. Si lo sacas del Explorador, usa estos permisos.', copia('Copiar permisos', 'pages_messaging, pages_manage_metadata, pages_show_list'), enlace('Abrir Explorador', EXPLORADOR)),
+    disparador('Llega por Messenger'),
+    paso('Abre «Enviar por Instagram o Messenger»', 'En la credencial pega el token de la página.'),
+    paso('Activa los dos nodos y publica', 'Clic derecho en cada nodo, Activate. Luego toca Publish.'),
+    paso('Suscribe la página a los mensajes', 'En la app de Meta, abre la configuración de Messenger, busca la página y suscríbela al campo messages.'),
+    paso('Escribe «Hola» a la página', 'Usa una cuenta con rol en la app. Aquí debe salir «Conectado».'),
+  ], fin: REVISION('pages_messaging') },
+};
+function dialogoCanal(k) {
+  const g = GUIAS[k], ya = E.conexion.canales?.[k], est = h('p', { class: 'espera', role: 'status' }, ya ? `Ya está conectado. Último mensaje ${hace(ya)}.` : 'Esperando el primer mensaje…');
+  $('dialogo').replaceChildren(h('div', {}, h('h2', {}, `Conecta ${CANAL[k][1]}`), h('p', { style: 'color:var(--suave)' }, 'Lo hace una vez quien instala el sistema. El dueño del negocio entra a sus propias cuentas.'),
+    nota(g.intro), pasos(g.pasos()), g.fin && nota(g.fin), est, cerrarGuia()));
+  $('dialogo').showModal();
+  vigilar(est, () => E.conexion.canales?.[k], `Conectado. Ya llegan los mensajes de ${CANAL[k][1]}.`);
 }
 async function probarConexion() {
   const antes = E.conexion.n8n || 0;
