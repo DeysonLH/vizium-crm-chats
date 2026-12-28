@@ -25,3 +25,7 @@ Si agregas la fila `pagos_dueno_chat` con el chat de Telegram del dueño, le lle
 - No es una integración oficial de Yape. Si cambia el texto de la notificación, se ajusta el nodo **Leer aviso de Yape**.
 - Un pago desde Plin u otro banco puede llegar sin código: lo revisa una persona.
 - El celular debe ser Android y estar prendido, con internet.
+
+La captura que usan los botones de prueba:
+
+![Comprobante de ejemplo](captura-ejemplo.jpg)
