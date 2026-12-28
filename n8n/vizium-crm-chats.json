@@ -471,7 +471,8 @@
           "value": "claude-haiku-5-5"
         },
         "options": {
-          "maxTokensToSample": 1200
+          "maxTokensToSample": 3000,
+          "thinkingMode": "disabled"
         }
       }
     },
@@ -501,7 +502,7 @@
       "parameters": {
         "mode": "runOnceForEachItem",
         "language": "javaScript",
-        "jsCode": "// Junta la respuesta de la IA con el contacto. Si la IA falló, avisa al cliente y pasa a un asesor.\nconst c = $('Guardar mensaje en el CRM').item.json;\nconst r = $json.output && $json.output.respuesta ? $json.output : null;\nconst base = { id: c.id, canal: c.canal, chatId: c.chatId, simulado: c.simulado === true };\nif (!r) return { json: { ...base, texto: 'Gracias por escribir. En un momento te atiende un asesor.', derivar: true, motivo: 'La IA no pudo responder. Atiende este chat.', filas: [], lead: {} } };\nreturn { json: { ...base, texto: String(r.respuesta).slice(0, 3500), derivar: r.derivar === true, etapa: r.etapa, lead: r.lead || {}, filas: (r.filas || []).map(n => c.filas[n - 1]).filter(Boolean) } };"
+        "jsCode": "// Junta la respuesta de la IA con el contacto. Si la IA falló, avisa al cliente y pasa a un asesor.\nconst c = $('Guardar mensaje en el CRM').item.json;\nconst r = $json.output && $json.output.respuesta ? $json.output : null;\nconst base = { id: c.id, canal: c.canal, chatId: c.chatId, simulado: c.simulado === true };\nif (!r) return { json: { ...base, texto: 'Gracias por escribir. En un momento te atiende un asesor.', derivar: true, motivo: 'La IA no pudo responder. Atiende este chat.', filas: [], lead: {} } };\nreturn { json: { ...base, texto: String(r.respuesta).slice(0, 3500), derivar: r.derivar === true, etapa: r.etapa, lead: r.lead || {}, filas: (r.filas || []).map(n => c.filas[n - 1]).filter(f => f && f[0] !== 'Reglas') } };"
       }
     },
     {
