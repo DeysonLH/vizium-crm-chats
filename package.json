@@ -1,0 +1,18 @@
+{
+  "name": "vizium-crm-chats",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CRM de chats con IA y n8n: Telegram, WhatsApp, Instagram y Messenger en un solo embudo",
+  "scripts": {
+    "dev": "node scripts/servidor-local.mjs",
+    "test": "node --test pruebas/*.test.mjs",
+    "clave": "node scripts/generar-clave.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

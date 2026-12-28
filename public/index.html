@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VIZIUM CRM</title>
+<meta name="description" content="Todos los chats de tu negocio en un solo embudo.">
+<meta name="theme-color" content="#e4e3e6">
+<link rel="icon" href="/img/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="cubierto">
+<svg class="escena" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eeedef"/><stop offset=".5" stop-color="#dddce0"/><stop offset="1" stop-color="#ebeaec"/></linearGradient>
+    <radialGradient id="esfera" cx=".34" cy=".26" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d9d8db"/><stop offset="1" stop-color="#96959b"/></radialGradient>
+    <radialGradient id="aro" cx=".5" cy=".5" r=".5"><stop offset=".56" stop-color="#a5a4aa"/><stop offset=".68" stop-color="#f1f0f2"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#b0afb5"/></radialGradient>
+    <linearGradient id="onda" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bfbec4"/></linearGradient>
+    <linearGradient id="cara" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f8f9"/><stop offset="1" stop-color="#d6d5d9"/></linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#fondo)"/>
+  <path d="M0 0H760L300 520H0Z" fill="#fff" opacity=".35"/>
+  <g id="ondas"></g>
+  <circle cx="250" cy="120" r="150" fill="url(#esfera)"/><g id="motas"></g>
+  <path d="M-40 790L190 730 400 800 400 960 170 1040-40 960Z" fill="#c5c4ca"/><path d="M-40 790L190 730 400 800 170 868Z" fill="url(#cara)"/><path d="M170 868L400 800V960L170 1040Z" fill="#b3b2b9"/><g id="terrazo"></g>
+  <ellipse cx="1400" cy="968" rx="170" ry="26" fill="#a9a8ae" opacity=".5"/>
+  <path fill="url(#aro)" fill-rule="evenodd" transform="rotate(-24 1390 850)" d="M1240 850a150 118 0 1 0 300 0a150 118 0 1 0-300 0ZM1315 850a75 50 0 1 1 150 0a75 50 0 1 1-150 0Z"/>
+</svg>
+
+<main id="acceso" hidden>
+  <form class="vidrio tarjeta-acceso" id="fAcceso">
+    <svg class="marca" aria-hidden="true"><use href="#ojo"/></svg>
+    <h1>Entra a tu CRM</h1>
+    <p>Todos los chats de tu negocio en un solo lugar.</p>
+    <label>Correo<input id="correo" type="email" autocomplete="username" required></label>
+    <label>Contraseña<span class="con-ver"><input id="clave" type="password" autocomplete="current-password" required><button type="button" id="ver" aria-pressed="false">Ver</button></span></label>
+    <p class="error" id="eAcceso" role="alert"></p>
+    <button class="pastilla grande" id="bAcceso"><span class="bola"></span><span>Entrar</span></button>
+  </form>
+</main>
+
+<div id="app" class="vidrio" hidden>
+  <nav aria-label="Principal">
+    <div class="logo"><svg aria-hidden="true"><use href="#ojo"/></svg><b>VIZIUM</b></div>
+    <hr>
+    <div id="menu"></div>
+    <div class="cuenta"><button id="bCuenta" aria-expanded="false"><span class="cara" id="cIni"></span><span class="quien"><b id="cCorreo"></b><small>Administrador</small></span></button>
+      <div id="mCuenta" hidden><button data-hacer="clave">Cambiar contraseña</button><button data-hacer="salir">Cerrar sesión</button></div></div>
+  </nav>
+  <section id="lienzo">
+    <header>
+      <h1 id="titulo"></h1>
+      <div class="barra">
+        <button class="estado" id="estado" title="Ver conexiones"><span class="bola" id="eBola"></span><span><b id="eN8n"></b><small id="eUso"></small></span></button>
+        <label class="buscar"><span class="bola" id="bBuscar"></span><input id="q" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente"></label>
+        <button class="pastilla" id="probar"><span class="bola"></span><span>Probar como cliente</span></button>
+      </div>
+    </header>
+    <div id="vista" tabindex="-1"></div>
+  </section>
+</div>
+
+<div id="avisos" role="status" aria-live="polite"></div>
+<dialog id="dialogo" class="vidrio"></dialog>
+
+<div id="intro" aria-hidden="true">
+  <div class="papel"></div><div class="velo"></div>
+  <svg class="firma" viewBox="300 180 600 320"><g transform="translate(600 300) scale(1.05) translate(-162 -108)"><path d="M114 25L220 130A57 57 0 0 1 174 154A57 57 0 0 1 119 83L137 98H160L102 38A94 94 0 0 1 114 25ZM90 54A94 94 0 0 0 246 157L233 144A75 75 0 0 1 105 68Z"/></g>
+    <g class="palabra"><text x="640" y="452" text-anchor="end" font-size="56" font-weight="750" letter-spacing="7">VIZIUM</text><path d="M662 416V458" stroke="#101011" stroke-width="2"/><text x="683" y="451" font-size="24" letter-spacing="1">Software</text></g></svg>
+  <canvas></canvas>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ojo" viewBox="70 0 188 195"><path fill="currentColor" d="M114 25L220 130A57 57 0 0 1 174 154A57 57 0 0 1 119 83L137 98H160L102 38A94 94 0 0 1 114 25ZM90 54A94 94 0 0 0 246 157L233 144A75 75 0 0 1 105 68Z"/></symbol></svg>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
