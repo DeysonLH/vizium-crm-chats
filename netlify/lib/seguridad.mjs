@@ -21,8 +21,9 @@ export const igual = (a, b) => {
   return timingSafeEqual(h(a), h(b));
 };
 const firma = t => {
-  const s = process.env.SESSION_SECRET;
-  if (!s || s.length < 32) throw new Error('Falta SESSION_SECRET');
+  // Sin SESSION_SECRET se deriva de CRM_TOKEN: el cliente llena un dato menos.
+  const s = process.env.SESSION_SECRET || (process.env.CRM_TOKEN?.length >= 20 ? createHash('sha256').update('sesion:' + process.env.CRM_TOKEN).digest('hex') : '');
+  if (s.length < 32) throw new Error('Falta SESSION_SECRET, o un CRM_TOKEN de 20 caracteres o más');
   return createHmac('sha256', s).update(t).digest('base64url');
 };
 // "sello" ata la sesión a la contraseña vigente: al cambiarla, las sesiones viejas dejan de valer.

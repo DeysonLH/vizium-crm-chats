@@ -14,6 +14,7 @@ Todos los chats de un negocio en un solo embudo, con una IA que responde en segu
 ## Estado
 
 - **Funciona hoy:** panel, flujo de n8n y respuestas de IA, probados con clientes simulados.
+- **Pagos con Yape:** probado con avisos y capturas de ejemplo.
 - **Preparado, sin probar con cuentas reales:** los nodos de Telegram, WhatsApp, Instagram y Messenger, que esperan las credenciales de cada cliente, y el paso a Supabase.
 
 ## Cómo está armado
@@ -22,7 +23,8 @@ Todos los chats de un negocio en un solo embudo, con una IA que responde en segu
 | --- | --- | --- |
 | Panel web | Netlify, `public/` | HTML, CSS y JavaScript sin frameworks |
 | API privada | Netlify Functions, `netlify/functions/` | Sesión, reglas del embudo y puerta para n8n |
-| Automatización | n8n, `n8n/vizium-crm-chats.json` | Un solo flujo: recibe, consulta a la IA, responde y registra |
+| Automatización | n8n, `n8n/vizium-crm-chats.json` | Un flujo: recibe, consulta a la IA, responde y registra |
+| Pagos (opcional) | n8n, `n8n/vizium-pagos-yape.json` | Revisa si el Yape llegó de verdad. Se enciende en el panel: [guía](docs/PAGOS.md) |
 | Datos | Netlify Blobs en pruebas; Supabase con un cliente real | Documentos JSON con control de versiones |
 
 ```
@@ -38,7 +40,7 @@ Cliente ──> Telegram / WhatsApp / Instagram / Messenger
 ## Reglas que cuidan al negocio
 
 - La IA solo usa la información cargada en **Negocio**. Si falta el dato, pasa el chat a una persona.
-- La IA avanza etapas, pero nunca marca una venta como cerrada: el pago lo confirma alguien.
+- La IA avanza etapas, pero nunca marca una venta como cerrada. Solo la cierra una persona o el módulo de pagos, cuando el dinero ya llegó.
 - Hay un tope diario de respuestas de IA (40 por chat y 300 en total) para evitar gastos sorpresa.
 - Un mensaje repetido por el canal no se responde dos veces.
 
@@ -48,7 +50,7 @@ Necesitas Node 22 o superior.
 
 ```bash
 npm install
-cp .env.example .env     # completa el correo; el hash se crea con: npm run clave
+cp .env.example .env     # completa el correo, la contraseña y el texto secreto
 SIMULAR_N8N=1 npm run dev
 ```
 
@@ -58,16 +60,21 @@ Abre http://localhost:8888. Con `SIMULAR_N8N=1` un simulador contesta en lugar d
 
 ## Entregarlo a un cliente
 
-1. **Base de datos.** Crea un proyecto en Supabase, ejecuta `supabase/esquema.sql` y agrega `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` en Netlify.
-2. **Netlify.** Crea el sitio desde este repositorio y agrega las variables de `.env.example`.
-3. **n8n.** Importa `n8n/vizium-crm-chats.json`. Crea la tabla `vizium_config` con las columnas `clave` y `valor`, y dos filas: `crm_url` (la dirección del panel) y `crm_token` (igual a `CRM_TOKEN`).
-4. **Canales.** Agrega las credenciales del cliente en los nodos de cada canal, actívalos y publica el flujo.
-5. **Contenido.** Entra al panel, abre **Negocio** y pega la información desde una hoja de cálculo.
-6. **Limpieza.** En **Conexiones**, borra los clientes de prueba.
+El cliente solo pone sus datos. Todo lo demás ya está armado.
+
+1. **Panel.** Pulsa el botón y llena los 4 datos que pide: correo, contraseña, un texto secreto inventado y la dirección de n8n.
+
+   [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/DeysonLH/vizium-crm-chats)
+
+2. **n8n.** Importa los tres archivos de `n8n/`. Abre **VIZIUM | Instalador**, ejecútalo y escribe la dirección del panel y el mismo texto secreto. Crea las tablas y avisa si quedó conectado.
+3. **Credenciales.** Pon la de Anthropic en **Claude Haiku** y en **IA lee la captura**, y la de cada canal que use el cliente (activa sus nodos). En **Módulo de pagos** elige **VIZIUM | Pagos Yape**. Publica los dos flujos.
+4. **Contenido.** En **Negocio**, pega la información desde una hoja de cálculo. En **Conexiones**, enciende los pagos si los contrató y borra los clientes de prueba.
+
+Con un cliente real, usa Supabase: ejecuta `supabase/esquema.sql` y agrega `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` en Netlify.
 
 ## Seguridad
 
 - No hay claves en el repositorio: viven en Netlify y en n8n.
 - La contraseña se guarda como hash `scrypt` y la sesión es una cookie firmada `HttpOnly`. Al cambiar la contraseña se cierran las demás sesiones.
-- n8n y la API se reconocen con un token compartido.
+- n8n y la API se reconocen con un token compartido. El celular usa otra llave, que se cambia desde el panel.
 - Antes de usarlo con datos reales, revisa las obligaciones de la Ley 29733 de protección de datos personales.

@@ -98,3 +98,63 @@ test('el adaptador de Supabase respeta versiones', async () => {
   assert.equal(await s.guardar('a', { n: 3 }, r.version), false);
   assert.equal((await s.leer('a')).dato.n, 2);
 });
+test('el módulo de pagos cierra la venta solo cuando el dinero llegó', async () => {
+  const c = nuevo(); c.etapa = 4; c.asesor = true;
+  const r = crm.pago(c, { pagoId: 'c1', resultado: 'confirmado', monto: 80, texto: 'Pago confirmado' });
+  assert.deepEqual([c.etapa, c.asesor, c.lead.monto, r.nuevo], [5, false, 80, true]);
+  assert.equal(crm.pago(c, { pagoId: 'c1', resultado: 'confirmado', monto: 80, texto: 'x' }).nuevo, false);
+  assert.equal(c.msgs.length, 1);
+  for (const resultado of ['no_llego', 'repetido', 'dudoso', 'monto_distinto', 'sin_leer', 'rechazado']) {
+    const d = nuevo(); crm.pago(d, { pagoId: 'x', resultado, monto: 80, texto: 't', detalle: 'ojo' });
+    assert.deepEqual([d.etapa, d.asesor, d.lead.monto], [4, true, undefined], resultado);
+  }
+  const f = nuevo(); crm.pago(f, { pagoId: 'x', resultado: 'no_comprobante', texto: 't' });
+  assert.deepEqual([f.etapa, f.asesor], [0, true]);
+  assert.throws(() => crm.pago(nuevo(), { pagoId: 'x', resultado: 'cerrar', texto: 't' }));
+});
+test('el pago llega por n8n y la respuesta sale por el canal del cliente', async () => {
+  await mem.poner('contactos/telegram-7', crm.contactoNuevo({ canal: 'telegram', chatId: '7', nombre: 'Rosa' }));
+  const real = globalThis.fetch, enviados = [];
+  process.env.N8N_WEBHOOK_URL = 'http://n8n.prueba';
+  globalThis.fetch = async (u, o) => { enviados.push(JSON.parse(o.body)); return new Response('ok'); };
+  const b = { tipo: 'pago', id: 'telegram-7', pagoId: 'c9', resultado: 'confirmado', monto: 50, texto: 'Listo' };
+  assert.equal((await deN8n(b)).etapa, 'Cerrado');
+  await deN8n(b);
+  assert.equal(enviados.length, 1);
+  assert.deepEqual([enviados[0].accion, enviados[0].chatId, enviados[0].texto], ['enviar', '7', 'Listo']);
+  globalThis.fetch = async () => { throw new Error('caído'); };
+  await deN8n({ ...b, pagoId: 'c10' });
+  assert.equal((await mem.leer('contactos/telegram-7')).dato.msgs.at(-1).envio, 'error');
+  globalThis.fetch = real; delete process.env.N8N_WEBHOOK_URL;
+  assert.ok((await deN8n({ ...b, id: 'telegram-999' })).error);
+});
+test('pagos: el celular avisa con su llave y el panel los enciende', async () => {
+  const aviso = (await import('../netlify/functions/aviso.mjs')).default;
+  const cookie = await entrar('otra-clave-larga');
+  const panel = (accion, b) => post(api, '/api/panel/' + accion, b, { cookie }, { accion });
+  const mandar = b => aviso(new Request(O + '/api/aviso', { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b) }));
+  const real = globalThis.fetch, enviados = [];
+  process.env.N8N_WEBHOOK_URL = 'http://n8n.prueba/webhook/vizium-crm-chats';
+  globalThis.fetch = async (u, o) => { enviados.push([u, JSON.parse(o.body)]); return new Response('ok'); };
+  const foto = 'data:image/jpeg;base64,AAAA';
+  assert.equal((await panel('captura', { canal: 'telegram', nombre: 'Ana', monto: 80, foto })).status, 400);
+  const { llave, activo } = await (await panel('pagos', { activo: true })).json();
+  assert.equal(activo, true);
+  const yape = { titulo: 'Confirmación de Pago', texto: 'Ana te envió un pago por S/ 80. El cód. de seguridad es: 123' };
+  assert.equal((await mandar({ llave: 'otra', ...yape })).status, 401);
+  assert.equal((await (await mandar({ llave, titulo: '', texto: '' })).json()).mensaje, 'Celular conectado.');
+  assert.equal(enviados.length, 0);
+  assert.equal((await mandar({ llave, ...yape })).status, 200);
+  assert.equal((await mandar(`{"llave": "${llave}", "titulo": "", "texto": "El "Chino" te envió un pago por S/ 5. El cód. de seguridad es: 111"}`)).status, 200);
+  assert.deepEqual(enviados.map(e => e[0]), Array(2).fill('http://n8n.prueba/webhook/vizium-pagos-aviso'));
+  assert.ok(!enviados[0][1].simulado && /Chino/.test(enviados[1][1].texto));
+  const c = await (await panel('captura', { canal: 'telegram', nombre: 'Ana', monto: 80, foto, mini: foto })).json();
+  assert.deepEqual([c.simulado, c.lead.monto, c.msgs[0].img, enviados[2][1].foto], [true, 80, foto, 'AAAA']);
+  assert.equal((await deN8n({ tipo: 'entrante', canal: 'telegram', chatId: c.chatId, mensajeId: c.msgs[0].id, texto: 'x' })).pagos, true);
+  assert.equal((await panel('yapePrueba', { nombre: 'Ana', monto: 80, codigo: '12' })).status, 400);
+  await panel('yapePrueba', { nombre: 'Ana', monto: 80, codigo: '123' });
+  assert.equal(enviados[3][1].simulado, true);
+  assert.notEqual((await (await panel('pagos', { llave: 'nueva' })).json()).llave, llave);
+  assert.equal((await mandar({ llave, ...yape })).status, 401);
+  globalThis.fetch = real; delete process.env.N8N_WEBHOOK_URL;
+});

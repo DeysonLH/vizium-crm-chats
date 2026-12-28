@@ -24,7 +24,7 @@ export const contactoNuevo = ({ canal, chatId, nombre, simulado }) => ({
   creado: Date.now(), actualizado: Date.now(),
 });
 export function agregar(c, m) {
-  const x = { id: m.id || nuevoId(), de: m.de, t: texto(m.t), en: Date.now(), ...(m.envio && { envio: m.envio }) };
+  const x = { id: m.id || nuevoId(), de: m.de, t: texto(m.t), en: Date.now(), ...(m.envio && { envio: m.envio }), ...(m.img && { img: m.img }) };
   c.msgs = [...c.msgs, x].slice(-300);
   c.actualizado = x.en;
   return x;
@@ -82,4 +82,25 @@ export function saliente(c, r) {
   const e = ETAPAS.indexOf(r.etapa);
   if (e > c.etapa && e < 5) mover(c, e, 'IA');
   if (r.derivar) pasarAAsesor(c, texto(r.motivo, 200) || 'La IA no tiene este dato y pasó el chat a un asesor.');
+}
+
+// Resultado del módulo de pagos (flujo "Pagos Yape"). Es lo único que cierra una venta sin una persona,
+// y solo con "confirmado": el dinero ya llegó a la cuenta del negocio. Devuelve el mensaje para el cliente.
+export const RESULTADOS_PAGO = ['confirmado', 'ya_registrado', 'no_llego', 'dudoso', 'sin_leer', 'repetido', 'monto_distinto', 'no_comprobante', 'rechazado'];
+export function pago(c, { pagoId, resultado, monto, texto: t, detalle }) {
+  if (!RESULTADOS_PAGO.includes(resultado)) throw new Error('Resultado de pago desconocido');
+  const id = `pago:${texto(pagoId, 60)}:${resultado}`;
+  const previo = c.msgs.find(m => m.id === id);
+  if (previo) return { m: previo, nuevo: false }; // n8n reintentó: no se repite
+  const m = agregar(c, { id, de: 'ia', t, envio: c.simulado ? 'simulado' : 'enviando' });
+  if (resultado === 'confirmado') {
+    fusionarLead(c, { monto });
+    if (c.etapa !== 5) mover(c, 5, 'Pago verificado');
+    else anotar(c, 'Pago verificado');
+    c.asesor = false;
+  } else if (resultado !== 'ya_registrado') {
+    if (c.etapa < 4 && resultado !== 'no_comprobante') mover(c, 4, 'Envió un comprobante');
+    pasarAAsesor(c, texto(detalle, 300) || 'Envió una imagen. Revísala en su chat.');
+  }
+  return { m, nuevo: true };
 }

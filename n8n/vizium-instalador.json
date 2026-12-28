@@ -1,0 +1,403 @@
+{
+  "name": "VIZIUM | Instalador",
+  "nodes": [
+    {
+      "id": "d3528695-d109-4396-951d-1a1c7c026349",
+      "name": "Datos del cliente",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "authentication": "n8nUserAuth",
+        "formTitle": "Instalar VIZIUM CRM",
+        "formDescription": "Dos datos y listo. Se hace una sola vez.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Dirección del CRM",
+              "fieldName": "crm_url",
+              "fieldType": "text",
+              "placeholder": "https://tu-crm.netlify.app",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Texto secreto (el CRM_TOKEN que pusiste en Netlify)",
+              "fieldName": "crm_token",
+              "fieldType": "password",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "path": "vizium-instalar",
+          "buttonLabel": "Instalar",
+          "appendAttribution": false
+        }
+      },
+      "webhookId": "ccb4e411-09d6-411a-83dc-a7715c6fc7bc"
+    },
+    {
+      "id": "bbabe40a-756c-4188-ad80-277f3eb5f413",
+      "name": "Crear tabla de configuración",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        128
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "vizium_config",
+        "columns": {
+          "column": [
+            {
+              "name": "clave",
+              "type": "string"
+            },
+            {
+              "name": "valor",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "387dcce9-b42e-4b48-83bb-1a3668efd680",
+      "name": "Crear tabla de avisos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "vizium_pagos_avisos",
+        "columns": {
+          "column": [
+            {
+              "name": "aviso_id",
+              "type": "string"
+            },
+            {
+              "name": "monto",
+              "type": "number"
+            },
+            {
+              "name": "codigo",
+              "type": "string"
+            },
+            {
+              "name": "nombre",
+              "type": "string"
+            },
+            {
+              "name": "recibido",
+              "type": "string"
+            },
+            {
+              "name": "usado",
+              "type": "boolean"
+            },
+            {
+              "name": "usado_por",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "0e62434e-f361-4094-a102-624657390f4a",
+      "name": "Crear tabla de comprobantes",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "vizium_pagos_comprobantes",
+        "columns": {
+          "column": [
+            {
+              "name": "comprobante_id",
+              "type": "string"
+            },
+            {
+              "name": "canal",
+              "type": "string"
+            },
+            {
+              "name": "chat_id",
+              "type": "string"
+            },
+            {
+              "name": "contacto_id",
+              "type": "string"
+            },
+            {
+              "name": "nombre",
+              "type": "string"
+            },
+            {
+              "name": "monto",
+              "type": "number"
+            },
+            {
+              "name": "esperado",
+              "type": "number"
+            },
+            {
+              "name": "codigo",
+              "type": "string"
+            },
+            {
+              "name": "operacion",
+              "type": "string"
+            },
+            {
+              "name": "estado",
+              "type": "string"
+            },
+            {
+              "name": "motivo",
+              "type": "string"
+            },
+            {
+              "name": "aviso_id",
+              "type": "string"
+            },
+            {
+              "name": "en",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      }
+    },
+    {
+      "id": "1dada514-e5b8-46ee-aa24-017d20792e20",
+      "name": "Preparar datos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        128
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = $('Datos del cliente').first().json;\nconst m = String(d.crm_url || '').trim().match(/^https:\\/\\/[^\\s\\/]+/i);\nif (!m) throw new Error('La dirección del CRM debe empezar con https://');\nreturn [{ json: { clave: 'crm_url', valor: m[0] } }, { json: { clave: 'crm_token', valor: String(d.crm_token).trim() } }];"
+      }
+    },
+    {
+      "id": "cc031de4-129d-4c76-810b-7a8741824131",
+      "name": "Guardar configuración",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        128
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "vizium_config"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "clave",
+              "condition": "eq",
+              "keyValue": "={{ $json.clave }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "clave": "={{ $json.clave }}",
+            "valor": "={{ $json.valor }}"
+          },
+          "schema": [
+            {
+              "id": "clave",
+              "displayName": "clave",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valor",
+              "displayName": "valor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "805d962f-9d57-4e13-a5d3-6148c1dd96a2",
+      "name": "Probar conexión con el CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1248,
+        128
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Preparar datos').first().json.valor }}/api/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-vizium-token",
+              "value": "={{ $('Datos del cliente').first().json.crm_token.trim() }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"tipo\":\"ping\"}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "id": "99983c86-19cf-456a-b441-4144a6b9ef4d",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        1472,
+        128
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.ok ? \"Listo, CRM conectado\" : \"Falta revisar un dato\" }}",
+        "completionMessage": "={{ $json.ok ? \"Ahora publica los flujos VIZIUM y abre Conexiones en tu CRM.\" : \"El CRM no respondió bien. Revisa que la dirección sea correcta y que el texto secreto sea igual al de Netlify, y vuelve a enviar el formulario.\" }}",
+        "options": {}
+      },
+      "webhookId": "1b8d8b11-346d-4dc8-b520-a45925996bee"
+    }
+  ],
+  "connections": {
+    "Datos del cliente": {
+      "main": [
+        [
+          {
+            "node": "Crear tabla de configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear tabla de configuración": {
+      "main": [
+        [
+          {
+            "node": "Crear tabla de avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear tabla de avisos": {
+      "main": [
+        [
+          {
+            "node": "Crear tabla de comprobantes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear tabla de comprobantes": {
+      "main": [
+        [
+          {
+            "node": "Preparar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar datos": {
+      "main": [
+        [
+          {
+            "node": "Guardar configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar configuración": {
+      "main": [
+        [
+          {
+            "node": "Probar conexión con el CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Probar conexión con el CRM": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Lima",
+    "executionOrder": "v1"
+  }
+}

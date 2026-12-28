@@ -27,6 +27,7 @@ const TRAZOS = {
   negocio: 'M5 4h11l3 3v13H5zM9 10h6M9 14h6', conexion: 'M9 7V3M15 7V3M6.500 7h11v4a5.500 5.500 0 01-11 0zM12 16.500V21',
   flecha: 'M7 17L17 7M9 7h8v8', sigue: 'M9 5l7 7-7 7', buscar: 'M11 18a7 7 0 100-14 7 7 0 000 14zM16.500 16.500L20 20',
   rayo: 'M13 3L6 13.500h5L10.500 21 18 10.500h-5z', mas: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', ok: 'M4 12.500l5 5L20 6.500',
+  foto: 'M4 8h3.500L9 5.500h6L16.500 8H20v11H4zM12 16.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',
 };
 export const icono = n => s('svg', { class: 'icono', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: TRAZOS[n] }));
 export const marca = () => { const u = s('use'); u.setAttribute('href', '#ojo'); return s('svg', { class: 'grabado', 'aria-hidden': 'true' }, u); };

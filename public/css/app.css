@@ -126,6 +126,15 @@ header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-conte
 .usada{background:var(--gris);border-radius:14px;padding:9px 12px;margin-top:6px;font-size:14px}.usada b{display:block;font-weight:500}
 .solo-movil{display:none}
 
+/* Pagos */
+.pagos{grid-column:1/-1}.pagos .con{border:0;padding-bottom:0}.pcab{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.llave{flex:none;width:58px;height:34px;border-radius:99px;background:#c9c8cf;padding:3px;transition:background .25s}.llave i{display:block;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .25s var(--curva)}.llave[aria-checked=true]{background:var(--negro)}.llave[aria-checked=true] i{transform:translateX(24px)}
+.casos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.casos button{background:var(--gris);border-radius:18px;padding:14px 16px;transition:background .2s,color .2s}.casos button:hover{background:var(--negro);color:#fff}.casos b,.casos span{display:block}.casos b{font-weight:600}.casos span{font-size:14px;opacity:.72;margin-top:2px}
+.msg.foto p{padding:5px}.msg.foto img{display:block;width:190px;max-width:100%;border-radius:3px 15px 15px 15px}
+.adj{flex:none;width:46px;height:46px;border-radius:50%;background:var(--gris);display:grid;place-items:center}
+.pasosc{margin:14px 0;padding:0;list-style:none;counter-reset:p;display:grid;gap:14px}.pasosc li{counter-increment:p;position:relative;padding-left:42px;min-height:30px}.pasosc li::before{content:counter(p);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--negro);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:600}.pasosc b,.pasosc span{display:block}.pasosc b{font-weight:600}.pasosc span,.pasosc a{font-size:14px;color:var(--suave)}
+.espera{background:#fff;border-radius:14px;padding:12px 14px;margin:0 0 12px}.espera.listo{background:var(--negro);color:#fff}
+
 /* Negocio y conexiones */
 .dos{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
 .fneg{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) minmax(0,2.4fr) 40px;gap:6px;margin-bottom:6px}.fneg input{min-height:42px;font-size:15px;border-radius:12px;padding:8px 11px}
@@ -134,7 +143,7 @@ header{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-conte
 .con{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--gris)}.con:first-of-type{border:0}.con b{font-weight:500}.con p{margin:1px 0 0}
 .si,.no{font-size:13px;border-radius:99px;padding:3px 11px;white-space:nowrap}.si{background:var(--negro);color:#fff}.no{box-shadow:inset 0 0 0 1px #b5b4bb}
 dialog.vidrio{background:#f3f2f5}
-dialog{border-radius:28px;padding:26px;width:min(440px,calc(100vw - 32px));color:inherit}dialog::backdrop{background:#0000004d}dialog form{display:grid;gap:13px}dialog h2{font-size:26px}
+dialog{max-height:calc(100dvh - 32px);overflow:auto;border-radius:28px;padding:26px;width:min(440px,calc(100vw - 32px));color:inherit}dialog::backdrop{background:#0000004d}dialog form{display:grid;gap:13px}dialog h2{font-size:26px}
 dialog[open]{animation:sube .32s var(--curva)}@keyframes sube{from{opacity:0;transform:translateY(16px) scale(.98)}}
 .elige{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.elige button{min-height:62px;border-radius:16px;background:#fff;display:grid;place-items:center;align-content:center;gap:4px;font-size:13px}.elige [aria-pressed=true]{background:var(--negro);color:#fff}
 #avisos{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:60;display:grid;gap:8px;justify-items:center;width:max-content;max-width:calc(100vw - 32px)}
@@ -154,5 +163,6 @@ dialog[open]{animation:sube .32s var(--curva)}@keyframes sube{from{opacity:0;tra
  .fneg{grid-template-columns:1fr 1fr 40px;border-bottom:1px solid var(--gris);padding-bottom:10px}.fneg :nth-child(3){grid-column:1/3;grid-row:2}
  #avisos{bottom:86px}
 }
+@media(max-width:620px){.casos{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.barrita span.m,.estado>span:last-child,.hcab .cara{display:none}.estado{padding:5px;flex:none}.pila{margin-left:auto}.it:not([aria-current=true])>span{display:none}.hcab{gap:7px;padding:10px}.hcab h2,.hcab p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini{padding:0 11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

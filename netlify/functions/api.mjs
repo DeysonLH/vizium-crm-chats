@@ -2,7 +2,7 @@
 import { almacen, mutar } from '../lib/almacen.mjs';
 import { coincide, crearSesion, galleta, hashear, leerSesion, sello } from '../lib/seguridad.mjs';
 import * as crm from '../lib/crm.mjs';
-import { Aviso, avisar, estado, hashVigente, json, llamarN8n, sembrar } from '../lib/servicio.mjs';
+import { Aviso, avisar, avisarPago, cambiarPagos, estado, hashVigente, json, llamarN8n, nuevaLlave, pagos, sembrar } from '../lib/servicio.mjs';
 
 const cambiar = async (id, f) => {
   const c = await mutar(crm.claveDe(id), f);
@@ -63,6 +63,43 @@ const acciones = {
     try { await llamarN8n({ accion: 'mensaje', canal: c.canal, chatId: c.chatId, nombre: c.nombre, texto: t, mensajeId: m.id, simulado: true }); }
     catch (e) { await cambiar(c.id, c => void crm.agregar(c, { de: 'nota', t: e.message })); throw e; }
     return c;
+  },
+  async pagos({ activo, llave }) {
+    const p = llave === 'nueva' ? await nuevaLlave() : await cambiarPagos(() => ({ activo: activo === true }));
+    await avisar();
+    return p;
+  },
+  // Captura de prueba: entra por n8n y la lee la IA, igual que la foto de un cliente real.
+  async captura({ id, canal, nombre, monto, foto, mini }) {
+    if (!(await pagos()).activo) throw new Aviso('Primero enciende los pagos en Conexiones.');
+    const b64 = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(foto || '')?.[1];
+    if (!b64 || b64.length > 3e6) throw new Aviso('La imagen no es válida o pesa demasiado.');
+    const img = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,60000}$/.test(mini || '') ? mini : undefined;
+    let datos;
+    if (id) {
+      datos = (await almacen().leer(crm.claveDe(id)))?.dato;
+      if (!datos) throw new Aviso('Ese cliente ya no existe.', 404);
+      if (!datos.simulado) throw new Aviso('Este es un cliente real: la captura la manda él.');
+    } else {
+      if (!crm.CANALES.includes(canal)) throw new Aviso('Elige un canal.');
+      datos = { canal, chatId: `prueba${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, nombre, simulado: true };
+    }
+    let m;
+    const c = await mutar(`contactos/${crm.idContacto(datos.canal, datos.chatId)}`, c => {
+      crm.fusionarLead(c, { monto });
+      m = crm.agregar(c, { de: 'cliente', t: '[Envió una foto]', img });
+    }, () => crm.contactoNuevo(datos));
+    await avisar();
+    try { await llamarN8n({ accion: 'mensaje', canal: c.canal, chatId: c.chatId, nombre: c.nombre, texto: m.t, mensajeId: m.id, simulado: true, foto: b64 }); }
+    catch (e) { await cambiar(c.id, c => void crm.agregar(c, { de: 'nota', t: e.message })); throw e; }
+    return c;
+  },
+  // Aviso de Yape simulado. n8n lo marca y solo puede confirmar a clientes de prueba.
+  async yapePrueba({ nombre, monto, codigo }) {
+    const m = Number(monto);
+    if (!(m > 0 && m < 1e5) || !/^\d{3}$/.test(codigo || '')) throw new Aviso('Datos de prueba inválidos.');
+    await avisarPago({ simulado: true, titulo: 'Confirmación de Pago', texto: `${crm.texto(nombre, 60) || 'Cliente'} te envió un pago por S/ ${m}. El cód. de seguridad es: ${codigo}` });
+    return { ok: true };
   },
   async negocio({ nombre, filas }) {
     if (!Array.isArray(filas) || filas.length > 200) throw new Aviso('La información debe tener entre 1 y 200 filas.');

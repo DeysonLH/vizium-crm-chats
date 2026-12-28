@@ -1,5 +1,6 @@
 import { $, h, s, icono, marca, hace, reloj, soles, plural, DIA, CURVA, quieto, lista, deslizar } from './base.js';
 import { abrirOjo, parpadear } from './ojo.js';
+import { deArchivo, deEjemplo } from './captura.js';
 
 const ETAPAS = ['Nuevo', 'En conversación', 'Interesado', 'Cita agendada', 'Por pagar', 'Cerrado', 'Perdido'];
 const CANAL = { whatsapp: ['W', 'WhatsApp'], instagram: ['I', 'Instagram'], messenger: ['M', 'Messenger'], telegram: ['T', 'Telegram'] };
@@ -30,7 +31,7 @@ async function traer(forzar) {
   const d = await pedir('/api/panel/estado', null, 'GET', forzar || !version ? {} : { 'x-version': version });
   if (d) { version = d.version; E = d; if (!arrastra) pintar(); }
 }
-const espera = c => { const m = c.msgs.at(-1); return c.ia && m?.de === 'cliente' && Date.now() - m.en < 45000; };
+const espera = c => { const m = c.msgs.at(-1); return m?.de === 'cliente' && (m.img ? Date.now() - m.en < 75000 : c.ia && Date.now() - m.en < 45000); };
 // Pregunta más seguido cuando algo está por llegar, y nada si la pestaña está oculta.
 function despertar(ms) {
   clearTimeout(reloj1);
@@ -257,9 +258,11 @@ function vistaChat() {
   const R = montar('chat', () => {
     const conv = h('div', { class: 'tarj lista' }), cab = h('div', { class: 'hcab' }), msgs = h('div', { id: 'msgs', 'aria-live': 'polite' }), modoC = h('div', { class: 'modo' });
     const txt = h('textarea', { 'aria-label': 'Mensaje', rows: 1, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } } });
-    const form = h('form', { class: 'escribe', onsubmit: enviar }, modoC, h('div', { class: 'linea' }, txt, h('button', { class: 'pastilla sola' }, 'Enviar')));
+    const arch = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true, onchange: async () => { const f = arch.files[0]; arch.value = ''; if (f) mandarCaptura({ id: sel }, () => deArchivo(f)); } });
+    const adj = h('button', { type: 'button', class: 'adj', title: 'Enviar una captura de pago', 'aria-label': 'Enviar una captura de pago', onclick: () => arch.click() }, icono('foto'), arch);
+    const form = h('form', { class: 'escribe', onsubmit: enviar }, modoC, h('div', { class: 'linea' }, adj, txt, h('button', { class: 'pastilla sola' }, 'Enviar')));
     const ficha = h('div', { class: 'tarj ficha' });
-    return { raiz: h('div', { class: 'chats' }, conv, h('div', { class: 'tarj hilo' }, cab, msgs, form), ficha), conv, cab, msgs, form, modoC, txt, ficha, id: null, borradores: {} };
+    return { raiz: h('div', { class: 'chats' }, conv, h('div', { class: 'tarj hilo' }, cab, msgs, form), ficha), conv, cab, msgs, form, modoC, txt, adj, ficha, id: null, borradores: {} };
   });
   const L = visibles().sort((a, b) => ultimo(b).en - ultimo(a).en);
   if (!E.contactos.some(c => c.id === sel)) sel = L[0]?.id || E.contactos[0]?.id;
@@ -291,7 +294,8 @@ function vistaChat() {
   const ENVIO = { enviando: 'enviando', enviado: 'enviado', simulado: 'de prueba', sin_conectar: 'no salió: canal sin conectar', error: 'no se pudo enviar' };
   const items = espera(c) ? [...c.msgs, { id: 'escribiendo', de: 'ia', puntos: true }] : c.msgs;
   const r = lista(R.msgs, items, m => m.id, m => {
-    const n = h('div', { class: `msg ${m.de}${['ia', 'asesor'].includes(m.de) ? ' sale' : ''}` }, h('p', {}, m.puntos ? h('span', { class: 'puntos', 'aria-label': 'La IA está escribiendo' }, h('i'), h('i'), h('i')) : m.t), h('small'));
+    const n = h('div', { class: `msg ${m.de}${['ia', 'asesor'].includes(m.de) ? ' sale' : ''}` }, h('p', {}, m.puntos ? h('span', { class: 'puntos', 'aria-label': 'La IA está escribiendo' }, h('i'), h('i'), h('i')) : m.img ? h('img', { src: m.img, alt: 'Captura de pago' }) : m.t), h('small'));
+    if (m.img) n.classList.add('foto');
     if (!cambio && !quieto.matches) n.animate([{ opacity: 0, transform: 'translateY(10px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: CURVA });
     return n;
   }, (n, m) => { if (!m.puntos) n.lastChild.textContent = [m.de === 'ia' ? 'IA' : m.de === 'asesor' ? 'Asesor' : '', reloj(m.en), ENVIO[m.envio]].filter(Boolean).join(', '); });
@@ -301,6 +305,7 @@ function vistaChat() {
   if (!c.simulado) modo = 'asesor';
   R.modoC.hidden = !c.simulado;
   R.modoC.replaceChildren(...[['cliente', 'Escribir como cliente'], ['asesor', 'Como asesor']].map(([k, t]) => h('button', { type: 'button', class: 'mini', 'aria-pressed': modo === k, onclick: () => { modo = k; pintar(); R.txt.focus(); } }, t)));
+  R.adj.hidden = !(c.simulado && modo === 'cliente' && E.pagos.activo);
   R.txt.placeholder = modo === 'cliente' ? 'Pregunta como cliente' : `Responde a ${c.nombre.split(' ')[0]}`;
   ficha(R, c);
 }
@@ -353,9 +358,18 @@ function vistaNegocio() {
 function vistaConexion() {
   const R = montar('conexion', () => ({ raiz: h('div', { class: 'dos' }) }));
   const n = E.conexion, can = n.canales || {};
-  const linea = (ini, t, d, ok, si, no) => h('div', { class: 'con' }, h('span', { class: 'cara' }, ini), h('div', {}, h('b', {}, t), h('p', {}, d)), h('span', { class: ok ? 'si' : 'no' }, ok ? si : no));
+  const p = E.pagos, linea = (ini, t, d, ok, si, no) => h('div', { class: 'con' }, h('span', { class: 'cara' }, ini), h('div', {}, h('b', {}, t), h('p', {}, d)), h('span', { class: ok ? 'si' : 'no' }, ok ? si : no));
   const FALTA = { telegram: 'Crea el bot en @BotFather y pega su token en n8n.', whatsapp: 'La cuenta de WhatsApp Business del cliente.', instagram: 'La cuenta profesional del cliente, enlazada a su página.', messenger: 'La página de Facebook del cliente.' };
   R.raiz.replaceChildren(
+    h('div', { class: 'tarj pagos' },
+      h('div', { class: 'pcab' }, h('div', {}, h('h2', {}, 'Pagos con Yape'), h('p', {}, 'El cliente manda su captura y el CRM revisa si el dinero llegó de verdad.')),
+        h('button', { type: 'button', class: 'llave', role: 'switch', 'aria-checked': p.activo, 'aria-label': 'Verificar pagos con Yape', onclick: () => hacer('pagos', { activo: !p.activo }).then(() => traer(true)).then(() => avisar(E.pagos.activo ? 'Pagos encendidos' : 'Pagos apagados')).catch(e => avisar(e.message)) }, h('i'))),
+      p.activo ? [
+        linea('Y', 'Celular del dueño', p.senal ? `Última señal ${hace(p.senal)}.${p.ultimoPago ? ` Último pago ${hace(p.ultimoPago)}.` : ''}` : 'Avisa al CRM cada vez que entra un Yape.', p.senal, 'Conectado', 'Por conectar'),
+        h('div', { class: 'acciones' }, h('button', { class: 'pastilla sola', onclick: dialogoCelular }, p.senal ? 'Ver conexión' : 'Conectar mi celular')),
+        h('h2', { style: 'margin-top:24px' }, 'Pruébalo ahora'), h('p', {}, 'Sin celular y sin dinero real. Se abre el chat y ves la respuesta.'),
+        h('div', { class: 'casos' }, ...[['real', 'Pago real', 'El dinero llegó. Pasa a Cerrado.'], ['falso', 'Captura falsa', 'El dinero nunca llegó. Tarda 40 segundos.'], ['repetido', 'Captura repetida', 'Otro cliente usa el mismo pago.']].map(([k, t, d]) => h('button', { type: 'button', onclick: e => probarPago(k, e.currentTarget) }, h('b', {}, t), h('span', {}, d)))),
+      ] : ''),
     h('div', { class: 'tarj' }, h('h2', {}, 'Canales'), ['telegram', 'whatsapp', 'instagram', 'messenger'].map(k => linea(CANAL[k][0], CANAL[k][1], can[k] ? `Último mensaje ${hace(can[k])}.` : FALTA[k], can[k], 'Conectado', 'Por conectar'))),
     h('div', { class: 'tarj' }, h('h2', {}, 'Sistema'),
       linea('n8', 'n8n', n.n8n ? `Respondió ${hace(n.n8n)}.` : n.n8nConfigurado ? 'Aún no se prueba.' : 'Falta N8N_WEBHOOK_URL.', n.n8n, 'Responde', 'Sin probar'),
@@ -363,6 +377,46 @@ function vistaConexion() {
       h('div', { class: 'acciones' }, h('button', { class: 'pastilla sola', onclick: probarConexion }, 'Probar n8n')),
       h('h2', { style: 'margin-top:26px' }, 'Clientes de prueba'), h('p', {}, 'Sirven para mostrar el sistema. Bórralos antes de usarlo con clientes reales.'),
       h('div', { class: 'acciones' }, h('button', { class: 'mini', onclick: () => confirmar('¿Borrar los clientes de prueba?', 'Se borran los ejemplos y los chats que escribiste como cliente. Los clientes reales se quedan.', 'Borrar', () => hacer('ejemplos', { accion: 'borrar' }).then(() => traer(true))) }, 'Borrar'), h('button', { class: 'mini', onclick: () => hacer('ejemplos', { accion: 'restaurar' }).then(() => traer(true)).then(() => avisar('Ejemplos restaurados')).catch(e => avisar(e.message)) }, 'Restaurar ejemplos'))));
+}
+/* ---------- Pagos ---------- */
+let ultimaReal = null;
+const azar = n => String(Math.floor(Math.random() * 10 ** n)).padStart(n, '0');
+async function mandarCaptura(datos, hacerFoto) {
+  try {
+    const c = await hacer('captura', { ...datos, ...await hacerFoto() });
+    abrir(c.id);
+  } catch (e) { avisar(e.message); traer(true).catch(() => {}); }
+}
+async function probarPago(caso, b) {
+  if (caso === 'repetido' && !ultimaReal) return avisar('Primero prueba «Pago real» y espera a que pase a Cerrado.');
+  b.disabled = true;
+  const y = caso === 'repetido' ? ultimaReal : { nombre: caso === 'real' ? 'Diego Rojas' : 'Marco Vega', monto: 20 + Math.floor(Math.random() * 1600) / 10, codigo: azar(3), operacion: azar(8) };
+  try {
+    if (caso === 'real') { await hacer('yapePrueba', y); ultimaReal = y; await new Promise(r => setTimeout(r, 2500)); }
+    await mandarCaptura({ canal: 'telegram', nombre: caso === 'repetido' ? 'Luis Torres' : y.nombre, monto: y.monto }, () => deEjemplo(y));
+  } catch (e) { avisar(e.message); }
+  b.disabled = false;
+}
+function dialogoCelular() {
+  const url = location.origin + '/api/aviso', cuerpo = `{"llave": "${E.pagos.llave}", "titulo": "[not_title]", "texto": "[notification]"}`, desde = E.pagos.senal || 0;
+  const copia = (t, v) => h('button', { type: 'button', class: 'mini', onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(v); b.textContent = 'Copiado'; } catch { b.textContent = 'No se pudo copiar'; } setTimeout(() => (b.textContent = t), 1600); } }, t);
+  const est = h('p', { class: 'espera', role: 'status' }, desde ? `Ya está conectado. Última señal ${hace(desde)}.` : 'Esperando la señal de tu celular…');
+  const paso = (...x) => h('li', {}, ...x);
+  $('dialogo').replaceChildren(h('div', {}, h('h2', {}, 'Conecta tu celular'), h('p', { style: 'color:var(--suave)' }, 'Se hace una vez, en el Android donde recibes tus Yapes. Abre esta página ahí para copiar y pegar.'),
+    h('ol', { class: 'pasosc' },
+      paso(h('b', {}, 'Instala MacroDroid'), h('a', { href: 'https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid', target: '_blank', rel: 'noopener' }, 'Abrir en Play Store')),
+      paso(h('b', {}, 'Crea una macro y elige el disparador'), h('span', {}, 'Notificación, Notificación recibida, y marca solo Yape.')),
+      paso(h('b', {}, 'Agrega la acción Solicitud HTTP, tipo POST'), h('span', {}, 'Pega la dirección. En el cuerpo elige application/json y pega el texto.'), h('div', { class: 'acciones', style: 'margin-top:8px' }, copia('Copiar dirección', url), copia('Copiar texto', cuerpo))),
+      paso(h('b', {}, 'Guarda y toca «Probar acciones»'), h('span', {}, 'Está en el menú de la macro. Aquí debe salir «Conectado».'))),
+    est,
+    h('p', { style: 'color:var(--suave);font-size:14px' }, 'El texto lleva una llave privada: no lo compartas. ', h('button', { type: 'button', style: 'text-decoration:underline', onclick: () => { $('dialogo').close(); confirmar('¿Cambiar la llave?', 'El celular conectado dejará de avisar hasta que pegues el texto nuevo.', 'Cambiar', () => hacer('pagos', { llave: 'nueva' }).then(() => traer(true)).then(() => avisar('Llave cambiada'))); } }, 'Cambiar llave')),
+    h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'pastilla sola', onclick: () => $('dialogo').close() }, 'Listo'))));
+  $('dialogo').showModal();
+  const r = setInterval(() => {
+    if (!$('dialogo').open || !E) return clearInterval(r);
+    ultimaAccion = Date.now();
+    traer().then(() => { if ((E.pagos.senal || 0) > desde) { est.textContent = 'Conectado. Tu celular ya avisa al CRM.'; est.classList.add('listo'); clearInterval(r); } }).catch(() => {});
+  }, 2500);
 }
 async function probarConexion() {
   const antes = E.conexion.n8n || 0;

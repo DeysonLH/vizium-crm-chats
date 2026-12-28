@@ -22,3 +22,10 @@
   for = "/fonts/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Botón "Deploy to Netlify": lo único que llena el cliente.
+[template.environment]
+  ADMIN_EMAIL = "Tu correo para entrar al panel"
+  ADMIN_PASSWORD = "Tu contraseña inicial, 10 caracteres o más"
+  CRM_TOKEN = "Inventa un texto largo, 20 caracteres o más. Guárdalo: lo pide el instalador de n8n"
+  N8N_WEBHOOK_URL = "https://TU-N8N/webhook/vizium-crm-chats"
